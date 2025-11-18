@@ -1,0 +1,17 @@
+# Ignorar dependências do Node.js
+node_modules
+/api-gateway-node/node_modules
+/fintech-frontend/node_modules
+
+# Ignorar o build e cache do Angular
+/fintech-frontend/dist
+/fintech-frontend/coverage
+
+# Ignorar o build e cache do Java/Maven
+/target
+/financial-dashboard/target
+/financial-dashboard/.idea
+/financial-dashboard/.vscode
+
+# Ignorar dados sensíveis (senhas de banco)
+.env

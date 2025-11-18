@@ -1,0 +1,71 @@
+services:
+  # 1. PostgreSQL (Banco de Dados Relacional)
+  db-postgres:
+    image: postgres:15-alpine
+    container_name: postgres_fintech_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: fintech_gateway_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432" 
+
+  # 2. MongoDB (Banco de Dados NoSQL)
+  db-mongo:
+    image: mongo:4.4
+    container_name: mongo_fintech_rules
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    
+  # 3. Microsserviço Core (Java)
+  core-rules:
+    container_name: java_rules_service
+    build:
+      context: ./financial-dashboard 
+    restart: on-failure
+    depends_on:
+      - db-mongo 
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://db-mongo:27017/financialdb
+      API_GATEWAY_KEY: c2VjcmV0QGtleTEyMzQ1
+    ports:
+      - "8080:8080"
+
+  # 4. API Gateway (Node.js)
+  api-gateway:
+    container_name: node_api_gateway
+    build:
+      context: ./api-gateway-node 
+    restart: on-failure
+    depends_on:
+      - db-postgres
+      - core-rules
+    environment:
+      DB_HOST: db-postgres 
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORE_RULES_URL: http://core-rules:8080 
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "3000:3000"
+
+  # 5. Frontend (Angular/Nginx)
+  frontend:
+    container_name: angular_frontend
+    build:
+      context: ./fintech-frontend # Usa o Dockerfile que acabamos de criar
+    ports:
+      - "4200:80" # Mapeia a porta 4200 externa para a porta 80 do Nginx
+    depends_on:
+      - api-gateway # Garante que o backend esteja pronto antes de servir
+    restart: on-failure
+
+
+volumes:
+  postgres_data:
+  mongo_data:
